@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Donate | ReliefRoute</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">R</span>
+        <span class="brand-text">Relief<span>Route</span></span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="resources.html">Inventory</a>
+        <a href="requests.html" data-roles="admin,volunteer">Requests</a>
+        <a href="dashboard.html" data-roles="admin">Dashboard</a>
+        <a href="donate.html" class="active" data-roles="admin,donor">Donate</a>
+      </nav>
+      <div class="nav-user" id="nav-user" hidden>
+        <span class="avatar" id="user-avatar">?</span>
+        <span class="user-meta">
+          <strong id="user-name">—</strong>
+          <span class="role-tag" id="user-role">—</span>
+        </span>
+        <button type="button" class="btn btn-ghost btn-sm" id="logout-btn">Logout</button>
+      </div>
+      <a class="btn btn-primary btn-sm" id="login-link" href="index.html" data-roles="guest">Login</a>
+    </div>
+  </header>
+
+  <main class="container page">
+    <div class="page-head">
+      <div>
+        <span class="eyebrow">Donor System</span>
+        <h1>Pledge relief supplies</h1>
+        <p class="muted">
+          Pledge via <code>POST /api/donations</code> &middot; list via <code>GET /api/donations</code>
+          &middot; approve via <code>PUT /api/donations/:id/receive</code>
+        </p>
+      </div>
+    </div>
+
+    <!-- PLEDGE FORM -->
+    <section class="card">
+      <h2 class="card-title">Pledge a donation</h2>
+      <p class="card-sub">
+        Stock only moves when an admin marks the pledge received &mdash; that UPDATE fires the
+        <code>after_donation_received</code> trigger.
+      </p>
+      <div id="donation-alert" class="alert" hidden></div>
+      <form id="donation-form" class="form form-grid" novalidate>
+        <label class="field">
+          <span>Category</span>
+          <select name="category_id" id="donation-category" required>
+            <option value="">Loading categories…</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>Item name</span>
+          <input type="text" name="item_name" maxlength="100" placeholder="e.g. Rice Sacks 25kg" required />
+        </label>
+        <label class="field">
+          <span>Quantity</span>
+          <input type="number" name="quantity" min="1" step="1" value="1" required />
+        </label>
+        <div class="field field-action">
+          <button type="submit" class="btn btn-success">Pledge donation</button>
+        </div>
+      </form>
+      <p class="hint" id="pledge-as">Log in to pledge supplies.</p>
+    </section>
+
+    <!-- DONATIONS TABLE -->
+    <section class="card card-flush">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">All donations</h2>
+          <p class="card-sub">Joined with <code>users</code> and <code>categories</code> for readable names</p>
+        </div>
+        <button type="button" class="btn btn-outline btn-sm" id="refresh-donations-btn">Refresh</button>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table" id="donations-table">
+          <thead>
+            <tr>
+              <th class="num">#</th>
+              <th>Donor</th>
+              <th>Category</th>
+              <th>Item</th>
+              <th class="num">Qty</th>
+              <th class="num">Status</th>
+              <th>Donated at</th>
+              <th class="num">Action</th>
+            </tr>
+          </thead>
+          <tbody id="donations-body">
+            <tr><td colspan="8" class="empty">Loading donations…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>ReliefRoute &copy; 2026 &middot; Disaster Relief &amp; Emergency Resource Routing System</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
