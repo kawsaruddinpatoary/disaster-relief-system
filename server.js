@@ -9,6 +9,7 @@ const { pool, testConnection } = require('./db');
 const { requestsRouter, dashboardRouter } = require('./routes/requests');
 const dispatchesRouter = require('./routes/dispatches');
 const donationsRouter = require('./routes/donations');
+const routingRouter = require('./routes/routing');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -223,6 +224,7 @@ app.use('/api/requests', requestsRouter);
 app.use('/api/dashboard', dashboardRouter);
 app.use('/api/dispatches', dispatchesRouter);
 app.use('/api/donations', donationsRouter);
+app.use('/api/routing', routingRouter);
 
 // ==================================================================
 // Errors / 404

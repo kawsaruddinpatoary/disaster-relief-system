@@ -359,10 +359,13 @@ function renderRequests(rows) {
   }
 }
 
-async function loadRequests() {
+async function loadRequests(params = {}) {
   const body = document.getElementById('requests-body');
+  if (!body) return;
+  const qs = new URLSearchParams(params).toString();
+  const path = qs ? `/api/requests/search?${qs}` : '/api/requests/search';
   try {
-    const rows = await api('/api/requests');
+    const rows = await api(path);
     renderRequests(rows);
   } catch (err) {
     if (body) body.innerHTML = `<tr><td colspan="9" class="empty">${escapeHtml(err.message)}</td></tr>`;
@@ -377,6 +380,20 @@ function initRequestsPage() {
 
   fillSelect('request-user', '/api/users', (u) => `${u.name} (${u.role})`);
   fillSelect('request-category', '/api/categories', (c) => c.name);
+
+  // Filter dropdowns
+  const filterPriority = document.getElementById('filter-priority');
+  const filterStatus = document.getElementById('filter-status');
+  const applyFiltersBtn = document.getElementById('apply-filters-btn');
+  const clearFiltersBtn = document.getElementById('clear-filters-btn');
+
+  async function applyFilters() {
+    const params = {};
+    if (filterPriority && filterPriority.value) params.priority = filterPriority.value;
+    if (filterStatus && filterStatus.value) params.status = filterStatus.value;
+    await loadRequests(params);
+  }
+
   loadRequests();
 
   form.addEventListener('submit', async (e) => {
@@ -412,7 +429,16 @@ function initRequestsPage() {
     }
   });
 
-  document.getElementById('refresh-requests-btn')?.addEventListener('click', loadRequests);
+  document.getElementById('refresh-requests-btn')?.addEventListener('click', () => loadRequests());
+
+  if (applyFiltersBtn) applyFiltersBtn.addEventListener('click', applyFilters);
+  if (clearFiltersBtn) {
+    clearFiltersBtn.addEventListener('click', () => {
+      if (filterPriority) filterPriority.value = '';
+      if (filterStatus) filterStatus.value = '';
+      loadRequests();
+    });
+  }
 }
 
 // ------------------------------------------------------------------
@@ -441,7 +467,68 @@ function initDashboardPage() {
   if (!document.getElementById('stat-total-requests')) return;
 
   loadDashboardStats();
-  document.getElementById('refresh-dashboard-btn')?.addEventListener('click', loadDashboardStats);
+  loadCategorySummary();
+  loadRoutingLogs();
+  document.getElementById('refresh-dashboard-btn')?.addEventListener('click', () =>
+    Promise.all([loadDashboardStats(), loadCategorySummary(), loadRoutingLogs()])
+  );
+}
+
+// ------------------------------------------------------------------
+// Dashboard: Category Supply vs Demand report (from GetCategorySummary)
+// ------------------------------------------------------------------
+async function loadCategorySummary() {
+  const body = document.getElementById('category-summary-body');
+  if (!body) return;
+  try {
+    const data = await api('/api/routing/reports');
+    const rows = data.category_summary || [];
+    if (!rows.length) {
+      body.innerHTML = '<tr><td colspan="4" class="empty">No category data available.</td></tr>';
+    } else {
+      body.innerHTML = rows
+        .map(
+          (c) => `
+        <tr>
+          <td>${escapeHtml(c.category_name)}</td>
+          <td class="num">${escapeHtml(c.total_available_quantity)}</td>
+          <td class="num">${escapeHtml(c.total_pending_quantity)}</td>
+          <td class="num">${escapeHtml(c.total_available_quantity - c.total_pending_quantity)}</td>
+        </tr>`
+        )
+        .join('');
+    }
+  } catch (err) {
+    body.innerHTML = `<tr><td colspan="4" class="empty">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+// ------------------------------------------------------------------
+// Dashboard: Live Routing Audit Logs feed
+// ------------------------------------------------------------------
+async function loadRoutingLogs() {
+  const body = document.getElementById('routing-logs-body');
+  if (!body) return;
+  try {
+    const data = await api('/api/routing/reports');
+    const logs = data.recent_logs || [];
+    if (!logs.length) {
+      body.innerHTML = '<tr><td colspan="3" class="empty">No routing activity yet.</td></tr>';
+    } else {
+      body.innerHTML = logs
+        .map(
+          (l) => `
+        <tr>
+          <td class="mono">#${escapeHtml(l.dispatch_id || '—')}</td>
+          <td>${escapeHtml(l.action_note)}</td>
+          <td class="num">${formatDate(l.logged_at)}</td>
+        </tr>`
+        )
+        .join('');
+    }
+  } catch (err) {
+    body.innerHTML = `<tr><td colspan="3" class="empty">${escapeHtml(err.message)}</td></tr>`;
+  }
 }
 
 // ------------------------------------------------------------------
@@ -548,6 +635,202 @@ function initDonatePage() {
 }
 
 // ------------------------------------------------------------------
+// Routing page: Admin Emergency Routing Command Center
+// ------------------------------------------------------------------
+async function loadRoutingApprovedRequests() {
+  const body = document.getElementById('routing-approved-body');
+  if (!body) return;
+  try {
+    const rows = await api('/api/requests/search?status=approved');
+    if (!rows.length) {
+      body.innerHTML = '<tr><td colspan="6" class="empty">No approved requests awaiting dispatch.</td></tr>';
+    } else {
+      body.innerHTML = rows
+        .map(
+          (r) => `
+        <tr>
+          <td class="num mono">${escapeHtml(r.id)}</td>
+          <td>${escapeHtml(r.user_name || '—')}</td>
+          <td>${escapeHtml(r.category_name || 'Uncategorised')}</td>
+          <td>${escapeHtml(r.location)}</td>
+          <td class="num">${escapeHtml(r.quantity_needed || 10)}</td>
+          <td class="num">${requestBadge(r.priority)}</td>
+        </tr>`
+        )
+        .join('');
+    }
+  } catch (err) {
+    if (body) body.innerHTML = `<tr><td colspan="6" class="empty">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+async function loadRoutingAvailableResources() {
+  const body = document.getElementById('routing-resources-body');
+  if (!body) return;
+  try {
+    const rows = await api('/api/resources');
+    const available = rows.filter((r) => r.status === 'available' && Number(r.quantity) > 0);
+    if (!available.length) {
+      body.innerHTML = '<tr><td colspan="5" class="empty">No available resources with stock.</td></tr>';
+    } else {
+      body.innerHTML = available
+        .map(
+          (r) => `
+        <tr>
+          <td class="num mono">${escapeHtml(r.id)}</td>
+          <td>${escapeHtml(r.category_name || 'Uncategorised')}</td>
+          <td class="strong">${escapeHtml(r.name)}</td>
+          <td class="num">${escapeHtml(r.quantity)}</td>
+          <td>${escapeHtml(r.location)}</td>
+        </tr>`
+        )
+        .join('');
+    }
+  } catch (err) {
+    if (body) body.innerHTML = `<tr><td colspan="5" class="empty">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+async function loadRoutingVolunteers() {
+  const select = document.getElementById('routing-volunteer');
+  if (!select) return;
+  try {
+    const users = await api('/api/users');
+    const volunteers = users.filter((u) => u.role === 'volunteer');
+    select.innerHTML = volunteers.length
+      ? volunteers
+          .map(
+            (u) =>
+              `<option value="${escapeHtml(u.id)}">${escapeHtml(u.name)}</option>`
+          )
+          .join('')
+      : '<option value="">No volunteers found</option>';
+  } catch (err) {
+    select.innerHTML = '<option value="">Failed to load</option>';
+    console.error(err);
+  }
+}
+
+function initRoutingPage() {
+  const form = document.getElementById('routing-dispatch-form');
+  if (!form) return;
+
+  const alertBox = document.getElementById('routing-alert');
+
+  loadRoutingApprovedRequests();
+  loadRoutingAvailableResources();
+  loadRoutingVolunteers();
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    hideAlert(alertBox);
+    try {
+      const payload = {
+        request_id: Number(form.elements.request_id.value),
+        resource_id: Number(form.elements.resource_id.value),
+        volunteer_id: Number(form.elements.volunteer_id.value),
+        dispatch_qty: Number(form.elements.dispatch_qty.value),
+      };
+      await api('/api/routing/dispatch', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      showAlert(alertBox, 'Resource dispatched successfully.', 'success');
+      form.reset();
+      form.querySelector('[name="dispatch_qty"]').value = 1;
+      await Promise.all([
+        loadRoutingApprovedRequests(),
+        loadRoutingAvailableResources(),
+      ]);
+    } catch (err) {
+      showAlert(alertBox, err.message);
+    }
+  });
+
+  document.getElementById('refresh-routing-btn')?.addEventListener('click', () =>
+    Promise.all([
+      loadRoutingApprovedRequests(),
+      loadRoutingAvailableResources(),
+      loadRoutingVolunteers(),
+    ])
+  );
+}
+
+// ------------------------------------------------------------------
+// Volunteer page: Volunteer Delivery Portal
+// ------------------------------------------------------------------
+async function loadVolunteerDeliveries() {
+  const body = document.getElementById('volunteer-deliveries-body');
+  const user = getSession();
+  if (!body || !user) return;
+  try {
+    const rows = await api(`/api/routing/volunteer/${user.id}`);
+    if (!rows.length) {
+      body.innerHTML = '<tr><td colspan="7" class="empty">No deliveries assigned to you.</td></tr>';
+    } else {
+      body.innerHTML = rows
+        .map(
+          (d) => `
+        <tr>
+          <td class="num mono">${escapeHtml(d.id)}</td>
+          <td>${escapeHtml(d.request_location || '—')}</td>
+          <td class="num">${escapeHtml(d.priority || '—')}</td>
+          <td>${escapeHtml(d.resource_name || '—')}</td>
+          <td class="num">${escapeHtml(d.resource_quantity || '—')}</td>
+          <td class="num">${requestBadge(d.request_status || '—')}</td>
+          <td class="num actions">
+            ${
+              d.request_status !== 'fulfilled'
+                ? `<button type="button" class="btn btn-sm btn-success" data-action="fulfill" data-id="${escapeHtml(d.id)}">Mark Delivered</button>`
+                : '<span class="badge badge-fulfilled">Fulfilled</span>'
+            }
+          </td>
+        </tr>`
+        )
+        .join('');
+    }
+  } catch (err) {
+    if (body) body.innerHTML = `<tr><td colspan="7" class="empty">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+function initVolunteerPage() {
+  const body = document.getElementById('volunteer-deliveries-body');
+  if (!body) return;
+
+  const alertBox = document.getElementById('volunteer-alert');
+  const user = getSession();
+
+  if (!user) {
+    showAlert(alertBox, 'Please log in as a volunteer to view your deliveries.');
+    return;
+  }
+
+  document.getElementById('volunteer-name')?.textContent?.replace?.(user.name);
+  const nameEl = document.getElementById('volunteer-name');
+  if (nameEl) nameEl.textContent = user.name;
+
+  loadVolunteerDeliveries();
+
+  document.getElementById('refresh-volunteer-btn')?.addEventListener('click', loadVolunteerDeliveries);
+
+  // Fulfill buttons via event delegation
+  document.getElementById('volunteer-deliveries-body')?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-action="fulfill"]');
+    if (!btn) return;
+    const dispatchId = btn.dataset.id;
+    if (!window.confirm('Mark this delivery as fulfilled?')) return;
+    try {
+      await api(`/api/routing/fulfill/${dispatchId}`, { method: 'PUT' });
+      showAlert(alertBox, 'Delivery marked as fulfilled.', 'success');
+      await loadVolunteerDeliveries();
+    } catch (err) {
+      showAlert(alertBox, err.message);
+    }
+  });
+}
+
+// ------------------------------------------------------------------
 // Boot - runs on every page
 // ------------------------------------------------------------------
 document.addEventListener('DOMContentLoaded', () => {
@@ -557,6 +840,8 @@ document.addEventListener('DOMContentLoaded', () => {
   initRequestsPage();
   initDashboardPage();
   initDonatePage();
+  initRoutingPage();
+  initVolunteerPage();
 
   // Single delegated logout handler for every page
   document.addEventListener('click', (e) => {

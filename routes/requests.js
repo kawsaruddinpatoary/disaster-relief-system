@@ -133,6 +133,52 @@ router.put('/:id/approve', async (req, res, next) => {
 });
 
 // ------------------------------------------------------------------
+// GET /api/requests/search - filter requests by priority and/or status
+//   Query params: ?priority=high&status=pending
+// ------------------------------------------------------------------
+router.get('/search', async (req, res, next) => {
+  try {
+    const { priority, status } = req.query;
+    const conditions = [];
+    const params = [];
+
+    if (priority) {
+      conditions.push('rr.priority = ?');
+      params.push(priority);
+    }
+    if (status) {
+      conditions.push('rr.status = ?');
+      params.push(status);
+    }
+
+    const whereClause = conditions.length ? `WHERE ${conditions.join(' AND ')}` : '';
+
+    const [rows] = await pool.execute(`
+      SELECT
+        rr.id,
+        rr.requested_by_user_id,
+        rr.category_id,
+        rr.location,
+        rr.status,
+        rr.priority,
+        rr.quantity_needed,
+        rr.created_at,
+        u.name  AS user_name,
+        u.role  AS user_role,
+        c.name  AS category_name
+      FROM relief_requests rr
+      LEFT JOIN users u      ON u.id = rr.requested_by_user_id
+      LEFT JOIN categories c ON c.id = rr.category_id
+      ${whereClause}
+      ORDER BY rr.id DESC
+    `, params);
+    return res.json(rows);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// ------------------------------------------------------------------
 // GET /api/dashboard/stats - aggregate counters (single raw query)
 //   total_requests  : rows in relief_requests
 //   total_resources : rows in resources (inventory count)

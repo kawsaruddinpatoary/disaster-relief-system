@@ -722,6 +722,25 @@ select:focus {
   margin: 0;
 }
 
+/* ---------------- Filter bar (requests page) ---------------- */
+.filter-bar {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.filter-bar .field {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.32rem;
+}
+
+.filter-bar .field span {
+  font-size: 0.75rem;
+}
+
 /* ---------------- Responsive ---------------- */
 @media (max-width: 900px) {
   .hero {
