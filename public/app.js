@@ -27,9 +27,14 @@ function hideAlert(el) {
 }
 
 async function api(path, options = {}) {
+  const session = getSession();
   const res = await fetch(`${API}${path}`, {
-    headers: { 'Content-Type': 'application/json' },
     ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(session?.token ? { Authorization: `Bearer ${session.token}` } : {}),
+      ...(options.headers || {}),
+    },
   });
 
   let data = null;
@@ -73,10 +78,10 @@ function getSession() {
   }
 }
 
-function setSession(user) {
+function setSession(user, token) {
   localStorage.setItem(
     USER_KEY,
-    JSON.stringify({ id: user.id, name: user.name, role: user.role, email: user.email })
+    JSON.stringify({ id: user.id, name: user.name, role: user.role, email: user.email, token })
   );
 }
 
@@ -172,7 +177,7 @@ function initAuthPage() {
         method: 'POST',
         body: JSON.stringify(formData(loginForm)),
       });
-      setSession(data.user);
+      setSession(data.user, data.token);
       showAlert(loginAlert, 'Login successful, redirecting…', 'success');
       window.location.href = 'resources.html';
     } catch (err) {
@@ -188,7 +193,7 @@ function initAuthPage() {
         method: 'POST',
         body: JSON.stringify(formData(registerForm)),
       });
-      setSession(data.user);
+      setSession(data.user, data.token);
       showAlert(registerAlert, 'Account created, redirecting…', 'success');
       window.location.href = 'resources.html';
     } catch (err) {
@@ -332,6 +337,7 @@ function requestBadge(status) {
 function renderRequests(rows) {
   const body = document.getElementById('requests-body');
   if (!body) return;
+  const isAdmin = getSession()?.role === 'admin';
 
   if (!rows.length) {
     body.innerHTML = '<tr><td colspan="9" class="empty">No relief requests yet.</td></tr>';
@@ -350,7 +356,9 @@ function renderRequests(rows) {
         <td>${escapeHtml(r.created_at)}</td>
         <td class="num actions">
           ${r.status === 'pending'
-            ? `<button type="button" class="btn btn-sm btn-outline" data-action="approve" data-id="${escapeHtml(r.id)}">Approve</button>`
+            ? isAdmin
+              ? `<button type="button" class="btn btn-sm btn-outline" data-action="approve" data-id="${escapeHtml(r.id)}">Approve</button>`
+              : '<span class="muted">Awaiting admin</span>'
             : `<span class="badge badge-${escapeHtml(r.status)}">${escapeHtml(r.status)}</span>`}
         </td>
       </tr>`
@@ -405,7 +413,6 @@ function initRequestsPage() {
         category_id: Number(form.elements.category_id.value),
         location: String(form.elements.location.value).trim(),
         priority: String(form.elements.priority.value),
-        status: 'pending',
       };
       await api('/api/requests', { method: 'POST', body: JSON.stringify(payload) });
       showAlert(alertBox, 'Relief request submitted — awaiting approval.', 'success');

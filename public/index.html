@@ -16,10 +16,9 @@
       <nav class="nav-links">
         <a href="index.html" class="active">Home</a>
         <a href="resources.html">Inventory</a>
-        <a href="requests.html" data-roles="admin,volunteer">Requests</a>
+        <a href="requests.html">Requests</a>
         <a href="routing.html" data-roles="admin">Routing</a>
         <a href="volunteer.html" data-roles="volunteer">Volunteer Portal</a>
-        <a href="dashboard.html" data-roles="admin">Dashboard</a>
         <a href="donate.html" data-roles="admin,donor">Donate</a>
       </nav>
       <div class="nav-user" id="nav-user" hidden>
@@ -73,7 +72,7 @@
         <!-- REGISTER -->
         <section class="card">
           <h2 class="card-title">Create account</h2>
-          <p class="card-sub">Join as admin, volunteer or donor</p>
+          <p class="card-sub">Join as a volunteer or donor</p>
           <div id="register-alert" class="alert" hidden></div>
           <form id="register-form" class="form" novalidate>
             <label class="field">
@@ -93,7 +92,6 @@
               <select name="role" required>
                 <option value="volunteer">Volunteer</option>
                 <option value="donor">Donor</option>
-                <option value="admin">Admin</option>
               </select>
             </label>
             <button type="submit" class="btn btn-success btn-block">Register</button>

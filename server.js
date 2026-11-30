@@ -6,6 +6,7 @@ const express = require('express');
 const cors = require('cors');
 
 const { pool, testConnection } = require('./db');
+const { issueToken } = require('./auth');
 const { requestsRouter, dashboardRouter } = require('./routes/requests');
 const dispatchesRouter = require('./routes/dispatches');
 const donationsRouter = require('./routes/donations');
@@ -15,7 +16,7 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ROLES = ['admin', 'volunteer', 'donor'];
+const ROLES = ['volunteer', 'donor'];
 const RESOURCE_STATUSES = ['available', 'reserved', 'dispatched'];
 const SCRYPT = { N: 16384, r: 8, p: 1 };
 
@@ -64,6 +65,7 @@ app.post('/api/auth/register', async (req, res, next) => {
     return res.status(201).json({
       message: 'Account created successfully',
       user: { id: result.insertId, name: String(name).trim(), email: String(email).trim().toLowerCase(), role },
+      token: issueToken(result.insertId),
     });
   } catch (err) {
     if (err.code === 'ER_DUP_ENTRY') {
@@ -87,7 +89,11 @@ app.post('/api/auth/login', async (req, res, next) => {
       return res.status(401).json({ message: 'Invalid email or password' });
     }
 
-    return res.json({ message: 'Login successful', user: publicUser(rows[0]) });
+    return res.json({
+      message: 'Login successful',
+      user: publicUser(rows[0]),
+      token: issueToken(rows[0].id),
+    });
   } catch (err) {
     return next(err);
   }

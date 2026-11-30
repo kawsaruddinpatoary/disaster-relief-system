@@ -7,11 +7,11 @@
 
 const express = require('express');
 const { pool } = require('../db');
+const { authenticate, requireAdmin } = require('../auth');
 
 const router = express.Router(); // /api/requests
 const dashboardRouter = express.Router(); // /api/dashboard
 
-const REQUEST_STATUSES = ['pending', 'approved', 'dispatched', 'fulfilled'];
 const REQUEST_PRIORITIES = ['low', 'medium', 'high'];
 
 // Shared SELECT: request row + requester name + readable category name
@@ -49,7 +49,7 @@ router.get('/', async (req, res, next) => {
 // ------------------------------------------------------------------
 router.post('/', async (req, res, next) => {
   try {
-    const { requested_by_user_id, category_id, location, priority, status } = req.body || {};
+    const { requested_by_user_id, category_id, location, priority } = req.body || {};
 
     if (!requested_by_user_id || Number.isNaN(Number(requested_by_user_id))) {
       return res.status(400).json({ message: 'Requested by user id is required' });
@@ -66,20 +66,14 @@ router.post('/', async (req, res, next) => {
       return res.status(400).json({ message: `Priority must be one of: ${REQUEST_PRIORITIES.join(', ')}` });
     }
 
-    const finalStatus = status || 'pending';
-    if (!REQUEST_STATUSES.includes(finalStatus)) {
-      return res.status(400).json({ message: `Status must be one of: ${REQUEST_STATUSES.join(', ')}` });
-    }
-
     const [result] = await pool.execute(
       `INSERT INTO relief_requests
          (requested_by_user_id, category_id, location, status, priority)
-       VALUES (?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, 'pending', ?)`,
       [
         Number(requested_by_user_id),
         Number(category_id),
         String(location).trim(),
-        finalStatus,
         finalPriority,
       ]
     );
@@ -97,7 +91,7 @@ router.post('/', async (req, res, next) => {
 // ------------------------------------------------------------------
 // PUT /api/requests/:id/approve - set status to 'approved'
 // ------------------------------------------------------------------
-router.put('/:id/approve', async (req, res, next) => {
+router.put('/:id/approve', authenticate, requireAdmin, async (req, res, next) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id) || id <= 0) {
@@ -161,7 +155,6 @@ router.get('/search', async (req, res, next) => {
         rr.location,
         rr.status,
         rr.priority,
-        rr.quantity_needed,
         rr.created_at,
         u.name  AS user_name,
         u.role  AS user_role,
