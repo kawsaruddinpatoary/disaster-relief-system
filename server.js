@@ -8,6 +8,7 @@ const cors = require('cors');
 const { pool, testConnection } = require('./db');
 const { requestsRouter, dashboardRouter } = require('./routes/requests');
 const dispatchesRouter = require('./routes/dispatches');
+const donationsRouter = require('./routes/donations');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
@@ -131,6 +132,44 @@ app.get('/api/resources', async (req, res, next) => {
   }
 });
 
+// ------------------------------------------------------------------
+// GET /api/resources/low-stock - MySQL VIEW (quantity < 20)
+// Registered before any /api/resources/:id route.
+// ------------------------------------------------------------------
+app.get('/api/resources/low-stock', async (req, res, next) => {
+  try {
+    const [rows] = await pool.query('SELECT * FROM low_stock_alerts ORDER BY quantity ASC');
+    return res.json(rows);
+  } catch (err) {
+    return next(err);
+  }
+});
+
+// ------------------------------------------------------------------
+// DELETE /api/resources/:id - remove one inventory row
+// ------------------------------------------------------------------
+app.delete('/api/resources/:id', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({ message: 'Invalid resource id' });
+    }
+
+    const [result] = await pool.execute('DELETE FROM resources WHERE id = ?', [id]);
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ message: 'Resource not found' });
+    }
+    return res.json({ message: 'Resource deleted', id });
+  } catch (err) {
+    if (err.code === 'ER_ROW_IS_REFERENCED_2') {
+      return res.status(409).json({
+        message: 'Cannot delete: this resource is linked to an existing dispatch',
+      });
+    }
+    return next(err);
+  }
+});
+
 app.post('/api/resources', async (req, res, next) => {
   try {
     const { category_id, name, quantity, status, location } = req.body || {};
@@ -183,6 +222,7 @@ app.get('/api/users', async (req, res, next) => {
 app.use('/api/requests', requestsRouter);
 app.use('/api/dashboard', dashboardRouter);
 app.use('/api/dispatches', dispatchesRouter);
+app.use('/api/donations', donationsRouter);
 
 // ==================================================================
 // Errors / 404

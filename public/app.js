@@ -57,6 +57,14 @@ function escapeHtml(value) {
     .replaceAll("'", '&#39;');
 }
 
+function formatDate(value) {
+  const d = new Date(value);
+  return Number.isNaN(d.getTime()) ? String(value ?? '') : d.toLocaleString();
+}
+
+// ------------------------------------------------------------------
+// Session (localStorage holds { id, name, role, email })
+// ------------------------------------------------------------------
 function getSession() {
   try {
     return JSON.parse(localStorage.getItem(USER_KEY));
@@ -66,31 +74,82 @@ function getSession() {
 }
 
 function setSession(user) {
-  localStorage.setItem(USER_KEY, JSON.stringify(user));
+  localStorage.setItem(
+    USER_KEY,
+    JSON.stringify({ id: user.id, name: user.name, role: user.role, email: user.email })
+  );
 }
 
 function clearSession() {
   localStorage.removeItem(USER_KEY);
 }
 
+function roleTag(role) {
+  return `<span class="role-tag role-${escapeHtml(role)}">${escapeHtml(role)}</span>`;
+}
+
 // ------------------------------------------------------------------
-// Navbar (resources page)
+// Navbar: role-based link visibility + logged-in user chip
+//   data-roles="admin,volunteer" -> only those signed-in roles
+//   data-roles="guest"           -> only when signed out
+//   no data-roles                -> everybody
 // ------------------------------------------------------------------
-function renderNavUser() {
+function parseRoles(el) {
+  return String(el.dataset.roles || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+function renderNav() {
   const user = getSession();
-  const navUser = document.getElementById('nav-user');
+  const role = user ? user.role : null;
+
+  document.querySelectorAll('.nav-links a[data-roles]').forEach((link) => {
+    const roles = parseRoles(link);
+    link.hidden = roles.includes('guest')
+      ? Boolean(user)
+      : !(user && roles.includes(role));
+  });
+
   const loginLink = document.getElementById('login-link');
-  if (!navUser) return;
+  if (loginLink) loginLink.hidden = Boolean(user);
+
+  const navUser = document.getElementById('nav-user');
+  if (navUser) navUser.hidden = !user;
 
   if (user) {
-    navUser.hidden = false;
-    if (loginLink) loginLink.hidden = true;
-    document.getElementById('user-name').textContent = user.name;
-    document.getElementById('user-role').textContent = user.role;
-    document.getElementById('user-avatar').textContent = (user.name || '?').charAt(0).toUpperCase();
-  } else {
-    navUser.hidden = true;
-    if (loginLink) loginLink.hidden = false;
+    const nameEl = document.getElementById('user-name');
+    const avatarEl = document.getElementById('user-avatar');
+    const roleEl = document.getElementById('user-role');
+    if (nameEl) nameEl.textContent = user.name;
+    if (avatarEl) avatarEl.textContent = (user.name || '?').charAt(0).toUpperCase();
+    if (roleEl) {
+      roleEl.textContent = user.role;
+      roleEl.className = `role-tag role-${user.role}`;
+    }
+  }
+}
+
+// ------------------------------------------------------------------
+// Generic <select> filler (raw API fetch -> options)
+// ------------------------------------------------------------------
+async function fillSelect(selectId, path, labelFn) {
+  const select = document.getElementById(selectId);
+  if (!select) return;
+  try {
+    const rows = await api(path);
+    select.innerHTML = rows.length
+      ? rows
+          .map(
+            (row) =>
+              `<option value="${escapeHtml(row.id)}">${escapeHtml(labelFn(row))}</option>`
+          )
+          .join('')
+      : '<option value="">No options found</option>';
+  } catch (err) {
+    select.innerHTML = '<option value="">Failed to load</option>';
+    console.error(err);
   }
 }
 
@@ -101,12 +160,6 @@ function initAuthPage() {
   const loginForm = document.getElementById('login-form');
   const registerForm = document.getElementById('register-form');
   if (!loginForm || !registerForm) return;
-
-  // Already signed in? Skip straight to the inventory.
-  if (getSession()) {
-    window.location.replace('resources.html');
-    return;
-  }
 
   const loginAlert = document.getElementById('login-alert');
   const registerAlert = document.getElementById('register-alert');
@@ -145,7 +198,7 @@ function initAuthPage() {
 }
 
 // ------------------------------------------------------------------
-// Inventory page: categories + resources
+// Inventory page: low-stock banner, add, list, delete
 // ------------------------------------------------------------------
 function statusBadge(status) {
   return `<span class="badge badge-${escapeHtml(status)}">${escapeHtml(status)}</span>`;
@@ -156,7 +209,7 @@ function renderResources(rows) {
   if (!body) return;
 
   if (!rows.length) {
-    body.innerHTML = '<tr><td colspan="6" class="empty">No resources yet — add the first one above.</td></tr>';
+    body.innerHTML = '<tr><td colspan="7" class="empty">No resources yet — add the first one above.</td></tr>';
   } else {
     body.innerHTML = rows
       .map(
@@ -168,6 +221,9 @@ function renderResources(rows) {
         <td class="num">${escapeHtml(r.quantity)}</td>
         <td>${statusBadge(r.status)}</td>
         <td>${escapeHtml(r.location)}</td>
+        <td class="num actions">
+          <button type="button" class="btn btn-sm btn-danger-soft" data-action="delete" data-id="${escapeHtml(r.id)}">Delete</button>
+        </td>
       </tr>`
       )
       .join('');
@@ -175,25 +231,12 @@ function renderResources(rows) {
 
   const totalUnits = rows.reduce((sum, r) => sum + Number(r.quantity || 0), 0);
   const available = rows.filter((r) => r.status === 'available').length;
-  document.getElementById('stat-total').textContent = rows.length;
-  document.getElementById('stat-available').textContent = available;
-  document.getElementById('stat-units').textContent = totalUnits;
-}
-
-async function loadCategories() {
-  const select = document.getElementById('category-select');
-  if (!select) return;
-  try {
-    const categories = await api('/api/categories');
-    select.innerHTML = categories.length
-      ? categories
-          .map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`)
-          .join('')
-      : '<option value="">No categories found</option>';
-  } catch (err) {
-    select.innerHTML = '<option value="">Failed to load</option>';
-    console.error(err);
-  }
+  const statTotal = document.getElementById('stat-total');
+  const statAvailable = document.getElementById('stat-available');
+  const statUnits = document.getElementById('stat-units');
+  if (statTotal) statTotal.textContent = rows.length;
+  if (statAvailable) statAvailable.textContent = available;
+  if (statUnits) statUnits.textContent = totalUnits;
 }
 
 async function loadResources() {
@@ -202,7 +245,32 @@ async function loadResources() {
     const rows = await api('/api/resources');
     renderResources(rows);
   } catch (err) {
-    if (body) body.innerHTML = `<tr><td colspan="6" class="empty">${escapeHtml(err.message)}</td></tr>`;
+    if (body) body.innerHTML = `<tr><td colspan="7" class="empty">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+async function loadLowStock() {
+  const banner = document.getElementById('low-stock-banner');
+  const list = document.getElementById('low-stock-list');
+  if (!banner || !list) return;
+  try {
+    const rows = await api('/api/resources/low-stock');
+    if (!rows.length) {
+      banner.hidden = true;
+      list.innerHTML = '';
+      return;
+    }
+    list.innerHTML = rows
+      .map(
+        (r) =>
+          `<li><strong>${escapeHtml(r.name)}</strong> — ${escapeHtml(r.quantity)} left ` +
+          `<span class="banner-sub">(${escapeHtml(r.category_name || 'Uncategorised')}, ${escapeHtml(r.location)})</span></li>`
+      )
+      .join('');
+    banner.hidden = false;
+  } catch (err) {
+    banner.hidden = true;
+    console.error(err);
   }
 }
 
@@ -210,11 +278,11 @@ function initInventoryPage() {
   const form = document.getElementById('resource-form');
   if (!form) return;
 
-  renderNavUser();
-  loadCategories();
-  loadResources();
-
   const alertBox = document.getElementById('resource-alert');
+
+  fillSelect('category-select', '/api/categories', (c) => c.name);
+  loadResources();
+  loadLowStock();
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -228,58 +296,35 @@ function initInventoryPage() {
       showAlert(alertBox, 'Resource added to inventory.', 'success');
       form.reset();
       form.querySelector('[name="quantity"]').value = 1;
-      await loadResources();
+      await Promise.all([loadResources(), loadLowStock()]);
     } catch (err) {
       showAlert(alertBox, err.message);
     }
   });
 
-  document.getElementById('refresh-btn')?.addEventListener('click', loadResources);
-
-  document.getElementById('logout-btn')?.addEventListener('click', () => {
-    clearSession();
-    window.location.href = 'index.html';
+  // Delete buttons via event delegation
+  document.getElementById('resources-body')?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-action="delete"]');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    if (!window.confirm(`Delete resource #${id}? This cannot be undone.`)) return;
+    try {
+      await api(`/api/resources/${id}`, { method: 'DELETE' });
+      showAlert(alertBox, `Resource #${id} deleted.`, 'success');
+      await Promise.all([loadResources(), loadLowStock()]);
+    } catch (err) {
+      showAlert(alertBox, err.message);
+    }
   });
+
+  document.getElementById('refresh-btn')?.addEventListener('click', () =>
+    Promise.all([loadResources(), loadLowStock()])
+  );
 }
 
 // ------------------------------------------------------------------
 // Requests page: submit form + list + approve actions
 // ------------------------------------------------------------------
-async function loadUsersOptions() {
-  const select = document.getElementById('request-user');
-  if (!select) return;
-  try {
-    const users = await api('/api/users');
-    select.innerHTML = users.length
-      ? users
-          .map(
-            (u) =>
-              `<option value="${escapeHtml(u.id)}">${escapeHtml(u.name)} (${escapeHtml(u.role)})</option>`
-          )
-          .join('')
-      : '<option value="">No users found</option>';
-  } catch (err) {
-    select.innerHTML = '<option value="">Failed to load users</option>';
-    console.error(err);
-  }
-}
-
-async function loadCategoryOptions() {
-  const select = document.getElementById('request-category');
-  if (!select) return;
-  try {
-    const categories = await api('/api/categories');
-    select.innerHTML = categories.length
-      ? categories
-          .map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)}</option>`)
-          .join('')
-      : '<option value="">No categories found</option>';
-  } catch (err) {
-    select.innerHTML = '<option value="">Failed to load categories</option>';
-    console.error(err);
-  }
-}
-
 function requestBadge(status) {
   return `<span class="badge badge-${escapeHtml(status)}">${escapeHtml(status)}</span>`;
 }
@@ -328,12 +373,11 @@ function initRequestsPage() {
   const form = document.getElementById('request-form');
   if (!form) return;
 
-  renderNavUser();
-  loadUsersOptions();
-  loadCategoryOptions();
-  loadRequests();
-
   const alertBox = document.getElementById('request-alert');
+
+  fillSelect('request-user', '/api/users', (u) => `${u.name} (${u.role})`);
+  fillSelect('request-category', '/api/categories', (c) => c.name);
+  loadRequests();
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -396,18 +440,129 @@ async function loadDashboardStats() {
 function initDashboardPage() {
   if (!document.getElementById('stat-total-requests')) return;
 
-  renderNavUser();
   loadDashboardStats();
-
   document.getElementById('refresh-dashboard-btn')?.addEventListener('click', loadDashboardStats);
 }
 
 // ------------------------------------------------------------------
-// Boot
+// Donations page: pledge form + list + admin "Mark Received"
+// ------------------------------------------------------------------
+function renderDonations(rows) {
+  const body = document.getElementById('donations-body');
+  if (!body) return;
+
+  const user = getSession();
+  const isAdmin = Boolean(user && user.role === 'admin');
+
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="8" class="empty">No donations yet — pledge the first one above.</td></tr>';
+    return;
+  }
+
+  body.innerHTML = rows
+    .map(
+      (d) => `
+      <tr>
+        <td class="num mono">${escapeHtml(d.id)}</td>
+        <td>${escapeHtml(d.donor_name || '—')} ${roleTag(d.donor_role || 'donor')}</td>
+        <td>${escapeHtml(d.category_name || 'Uncategorised')}</td>
+        <td class="strong">${escapeHtml(d.item_name)}</td>
+        <td class="num">${escapeHtml(d.quantity)}</td>
+        <td class="num">${statusBadge(d.status)}</td>
+        <td>${escapeHtml(formatDate(d.donated_at))}</td>
+        <td class="num actions">
+          ${d.status === 'pledged'
+            ? isAdmin
+              ? `<button type="button" class="btn btn-sm btn-success" data-action="receive" data-id="${escapeHtml(d.id)}" title="Marks received — trigger moves stock into inventory">Mark Received</button>`
+              : '<span class="muted">Awaiting admin</span>'
+            : '<span class="muted">—</span>'}
+        </td>
+      </tr>`
+    )
+    .join('');
+}
+
+async function loadDonations() {
+  const body = document.getElementById('donations-body');
+  try {
+    const rows = await api('/api/donations');
+    renderDonations(rows);
+  } catch (err) {
+    if (body) body.innerHTML = `<tr><td colspan="8" class="empty">${escapeHtml(err.message)}</td></tr>`;
+  }
+}
+
+function initDonatePage() {
+  const form = document.getElementById('donation-form');
+  if (!form) return;
+
+  const alertBox = document.getElementById('donation-alert');
+  const pledgeAs = document.getElementById('pledge-as');
+  const user = getSession();
+
+  fillSelect('donation-category', '/api/categories', (c) => c.name);
+  loadDonations();
+
+  if (!user) {
+    showAlert(alertBox, 'Log in with a donor or admin account to pledge supplies.');
+    form.querySelector('button[type="submit"]').disabled = true;
+    if (pledgeAs) pledgeAs.textContent = 'Log in to pledge supplies.';
+  } else {
+    if (pledgeAs) pledgeAs.textContent = `Pledging as ${user.name} (${user.role}).`;
+  }
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    hideAlert(alertBox);
+    if (!user) return;
+    try {
+      const payload = formData(form);
+      payload.donor_id = Number(user.id);
+      payload.category_id = Number(payload.category_id);
+      payload.quantity = Number(payload.quantity);
+
+      await api('/api/donations', { method: 'POST', body: JSON.stringify(payload) });
+      showAlert(alertBox, 'Donation pledged — an admin must approve it to reach inventory.', 'success');
+      form.reset();
+      form.querySelector('[name="quantity"]').value = 1;
+      await loadDonations();
+    } catch (err) {
+      showAlert(alertBox, err.message);
+    }
+  });
+
+  // Admin: Mark Received (fires the MySQL trigger server-side)
+  document.getElementById('donations-body')?.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-action="receive"]');
+    if (!btn) return;
+    try {
+      const data = await api(`/api/donations/${btn.dataset.id}/receive`, { method: 'PUT' });
+      showAlert(alertBox, data.message, 'success');
+      await loadDonations();
+    } catch (err) {
+      showAlert(alertBox, err.message);
+    }
+  });
+
+  document.getElementById('refresh-donations-btn')?.addEventListener('click', loadDonations);
+}
+
+// ------------------------------------------------------------------
+// Boot - runs on every page
 // ------------------------------------------------------------------
 document.addEventListener('DOMContentLoaded', () => {
+  renderNav();
   initAuthPage();
   initInventoryPage();
   initRequestsPage();
   initDashboardPage();
+  initDonatePage();
+
+  // Single delegated logout handler for every page
+  document.addEventListener('click', (e) => {
+    if (e.target && e.target.id === 'logout-btn') {
+      clearSession();
+      window.location.href = 'index.html';
+    }
+  });
 });

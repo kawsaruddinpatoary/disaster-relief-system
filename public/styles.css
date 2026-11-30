@@ -64,6 +64,10 @@ code {
   font-size: 0.85em;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .container {
   width: min(1100px, 92%);
   margin: 0 auto;
@@ -168,6 +172,40 @@ code {
   text-transform: capitalize;
 }
 
+.user-meta .role-tag {
+  font-size: 0.64rem;
+  padding: 0.1rem 0.45rem;
+}
+
+/* ---------------- Role tags ---------------- */
+.role-tag {
+  display: inline-block;
+  padding: 0.16rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  line-height: 1.5;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.role-admin {
+  background: #eef4ff;
+  color: #3538cd;
+}
+
+.role-volunteer {
+  background: #ecfdf3;
+  color: #067647;
+}
+
+.role-donor {
+  background: #fdf2f8;
+  color: #c11574;
+}
+
 /* ---------------- Buttons ---------------- */
 .btn {
   display: inline-flex;
@@ -225,6 +263,17 @@ code {
 
 .btn-ghost:hover {
   background: rgba(255, 255, 255, 0.12);
+}
+
+.btn-danger-soft {
+  background: #fef3f2;
+  border-color: #fecdca;
+  color: var(--danger);
+}
+
+.btn-danger-soft:hover {
+  background: #fee4e2;
+  border-color: #fda29b;
 }
 
 .btn-sm {
@@ -419,6 +468,56 @@ select:focus {
   color: var(--success-dark);
 }
 
+/* ---------------- Banners ---------------- */
+.banner {
+  display: flex;
+  gap: 0.9rem;
+  align-items: flex-start;
+  border-radius: var(--radius);
+  padding: 1rem 1.25rem;
+  border: 1px solid transparent;
+  box-shadow: var(--shadow);
+}
+
+.banner-warning {
+  background: #fffaeb;
+  border-color: #fedf89;
+  color: #93370d;
+}
+
+.banner-icon {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #f79009;
+  color: #fff;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 0.9rem;
+  margin-top: 0.1rem;
+}
+
+.banner-body {
+  min-width: 0;
+}
+
+.banner-list {
+  margin: 0.45rem 0 0;
+  padding-left: 1.15rem;
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.banner-sub {
+  font-weight: 400;
+  color: #b54708;
+  font-size: 0.84rem;
+}
+
 /* ---------------- Feature strip ---------------- */
 .feature-strip {
   display: grid;
@@ -551,6 +650,14 @@ select:focus {
   padding: 2rem 1rem !important;
 }
 
+.actions {
+  white-space: nowrap;
+}
+
+.actions .btn + .btn {
+  margin-left: 0.4rem;
+}
+
 /* ---------------- Badges ---------------- */
 .badge {
   display: inline-block;
@@ -588,6 +695,16 @@ select:focus {
 }
 
 .badge-fulfilled {
+  background: #ecfdf3;
+  color: #067647;
+}
+
+.badge-pledged {
+  background: #fffaeb;
+  color: var(--warning);
+}
+
+.badge-received {
   background: #ecfdf3;
   color: #067647;
 }

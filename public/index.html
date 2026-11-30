@@ -16,9 +16,19 @@
       <nav class="nav-links">
         <a href="index.html" class="active">Home</a>
         <a href="resources.html">Inventory</a>
-        <a href="requests.html">Requests</a>
-        <a href="dashboard.html">Dashboard</a>
+        <a href="requests.html" data-roles="admin,volunteer">Requests</a>
+        <a href="dashboard.html" data-roles="admin">Dashboard</a>
+        <a href="donate.html" data-roles="admin,donor">Donate</a>
       </nav>
+      <div class="nav-user" id="nav-user" hidden>
+        <span class="avatar" id="user-avatar">?</span>
+        <span class="user-meta">
+          <strong id="user-name">—</strong>
+          <span class="role-tag" id="user-role">—</span>
+        </span>
+        <button type="button" class="btn btn-ghost btn-sm" id="logout-btn">Logout</button>
+      </div>
+      <a class="btn btn-primary btn-sm" id="login-link" href="index.html" data-roles="guest">Login</a>
     </div>
   </header>
 
