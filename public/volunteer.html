@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Volunteer Portal | ReliefRoute</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">R</span>
+        <span class="brand-text">Relief<span>Route</span></span>
+      </a>
+      <nav class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="resources.html" data-roles="admin,volunteer">Inventory</a>
+        <a href="requests.html" data-roles="admin,volunteer">Requests</a>
+        <a href="routing.html" data-roles="admin">Routing</a>
+        <a href="volunteer.html" class="active" data-roles="volunteer">Volunteer Portal</a>
+        <a href="dashboard.html" data-roles="admin">Dashboard</a>
+        <a href="donate.html" data-roles="admin,donor">Donate</a>
+      </nav>
+      <div class="nav-user" id="nav-user" hidden>
+        <span class="avatar" id="user-avatar">?</span>
+        <span class="user-meta">
+          <strong id="user-name">—</strong>
+          <span class="role-tag" id="user-role">—</span>
+        </span>
+        <button type="button" class="btn btn-ghost btn-sm" id="logout-btn">Logout</button>
+      </div>
+      <a class="btn btn-primary btn-sm" id="login-link" href="index.html" data-roles="guest">Login</a>
+    </div>
+  </header>
+
+  <main class="container page">
+    <div class="page-head">
+      <div>
+        <span class="eyebrow">Volunteer Delivery Portal</span>
+        <h1>Your assigned deliveries</h1>
+        <p class="muted">Deliveries assigned to <span id="volunteer-name">you</span>. Mark each as delivered when complete.</p>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm" id="refresh-volunteer-btn">Refresh</button>
+    </div>
+
+    <div id="volunteer-alert" class="alert" hidden></div>
+
+    <!-- VOLUNTEER DELIVERIES -->
+    <section class="card card-flush">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Assigned Deliveries</h2>
+          <p class="card-sub">Fetched via <code>GET /api/routing/volunteer/:id</code></p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="table" id="volunteer-deliveries-table">
+          <thead>
+            <tr>
+              <th class="num">#</th>
+              <th>Request Location</th>
+              <th class="num">Priority</th>
+              <th>Resource</th>
+              <th class="num">Qty</th>
+              <th class="num">Status</th>
+              <th class="num">Action</th>
+            </tr>
+          </thead>
+          <tbody id="volunteer-deliveries-body">
+            <tr><td colspan="7" class="empty">Loading deliveries…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <p>ReliefRoute &copy; 2026 &middot; Disaster Relief &amp; Emergency Resource Routing System</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

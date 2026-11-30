@@ -17,6 +17,8 @@
         <a href="index.html">Home</a>
         <a href="resources.html">Inventory</a>
         <a href="requests.html" data-roles="admin,volunteer">Requests</a>
+        <a href="routing.html" data-roles="admin">Routing</a>
+        <a href="volunteer.html" data-roles="volunteer">Volunteer Portal</a>
         <a href="dashboard.html" class="active" data-roles="admin">Dashboard</a>
         <a href="donate.html" data-roles="admin,donor">Donate</a>
       </nav>
@@ -52,6 +54,55 @@
         <div class="stat"><strong id="stat-dispatches">0</strong><span>Dispatches</span></div>
       </div>
       <p id="dashboard-updated" class="muted"></p>
+    </section>
+
+    <!-- CATEGORY SUPPLY vs DEMAND REPORT -->
+    <section class="card card-flush">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Category Supply vs Demand Report</h2>
+          <p class="card-sub">From <code>CALL GetCategorySummary()</code> &mdash; available stock vs pending demand per category</p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="table" id="category-summary-table">
+          <thead>
+            <tr>
+              <th>Category</th>
+              <th class="num">Available Qty</th>
+              <th class="num">Pending Demand</th>
+              <th class="num">Net Surplus</th>
+            </tr>
+          </thead>
+          <tbody id="category-summary-body">
+            <tr><td colspan="4" class="empty">Loading report…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- LIVE ROUTING AUDIT LOGS -->
+    <section class="card card-flush">
+      <div class="card-head">
+        <div>
+          <h2 class="card-title">Live Routing Audit Logs</h2>
+          <p class="card-sub">Recent entries from <code>routing_logs</code></p>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="table" id="routing-logs-table">
+          <thead>
+            <tr>
+              <th class="num">Dispatch #</th>
+              <th>Action Note</th>
+              <th class="num">Logged At</th>
+            </tr>
+          </thead>
+          <tbody id="routing-logs-body">
+            <tr><td colspan="3" class="empty">Loading logs…</td></tr>
+          </tbody>
+        </table>
+      </div>
     </section>
   </main>
 

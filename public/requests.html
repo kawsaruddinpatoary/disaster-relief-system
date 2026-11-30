@@ -17,6 +17,8 @@
         <a href="index.html">Home</a>
         <a href="resources.html">Inventory</a>
         <a href="requests.html" class="active" data-roles="admin,volunteer">Requests</a>
+        <a href="routing.html" data-roles="admin">Routing</a>
+        <a href="volunteer.html" data-roles="volunteer">Volunteer Portal</a>
         <a href="dashboard.html" data-roles="admin">Dashboard</a>
         <a href="donate.html" data-roles="admin,donor">Donate</a>
       </nav>
@@ -37,7 +39,30 @@
       <div>
         <span class="eyebrow">Relief Requests</span>
         <h1>Route aid to people in need</h1>
-        <p class="muted">Submit via <code>POST /api/requests</code> &middot; list via <code>GET /api/requests</code> &middot; approve via <code>PUT /api/requests/:id/approve</code></p>
+        <p class="muted">Submit via <code>POST /api/requests</code> &middot; list via <code>GET /api/requests</code> &middot; approve via <code>PUT /api/requests/:id/approve</code> &middot; search via <code>GET /api/requests/search</code></p>
+      </div>
+      <div class="filter-bar" style="justify-content: flex-end;">
+        <label class="field" style="margin:0;">
+          <span>Priority</span>
+          <select id="filter-priority">
+            <option value="">All</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </label>
+        <label class="field" style="margin:0;">
+          <span>Status</span>
+          <select id="filter-status">
+            <option value="">All</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="dispatched">Dispatched</option>
+            <option value="fulfilled">Fulfilled</option>
+          </select>
+        </label>
+        <button type="button" class="btn btn-outline btn-sm" id="apply-filters-btn">Apply</button>
+        <button type="button" class="btn btn-outline btn-sm" id="clear-filters-btn">Clear</button>
       </div>
     </div>
 
