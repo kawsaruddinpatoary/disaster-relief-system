@@ -647,8 +647,19 @@ function initDonatePage() {
 async function loadRoutingApprovedRequests() {
   const body = document.getElementById('routing-approved-body');
   if (!body) return;
+  const select = document.querySelector('#routing-dispatch-form [name="request_id"]');
   try {
     const rows = await api('/api/requests/search?status=approved');
+    if (select) {
+      select.innerHTML = rows.length
+        ? `<option value="">Select an approved request…</option>${rows
+            .map(
+              (r) =>
+                `<option value="${escapeHtml(r.id)}">Request #${escapeHtml(r.id)} — ${escapeHtml(r.category_name || 'Uncategorised')} — ${escapeHtml(r.location)}</option>`
+            )
+            .join('')}`
+        : '<option value="">No approved requests found</option>';
+    }
     if (!rows.length) {
       body.innerHTML = '<tr><td colspan="6" class="empty">No approved requests awaiting dispatch.</td></tr>';
     } else {
@@ -667,6 +678,7 @@ async function loadRoutingApprovedRequests() {
         .join('');
     }
   } catch (err) {
+    if (select) select.innerHTML = '<option value="">Failed to load requests</option>';
     if (body) body.innerHTML = `<tr><td colspan="6" class="empty">${escapeHtml(err.message)}</td></tr>`;
   }
 }
@@ -674,9 +686,20 @@ async function loadRoutingApprovedRequests() {
 async function loadRoutingAvailableResources() {
   const body = document.getElementById('routing-resources-body');
   if (!body) return;
+  const select = document.querySelector('#routing-dispatch-form [name="resource_id"]');
   try {
     const rows = await api('/api/resources');
     const available = rows.filter((r) => r.status === 'available' && Number(r.quantity) > 0);
+    if (select) {
+      select.innerHTML = available.length
+        ? `<option value="">Select an available resource…</option>${available
+            .map(
+              (r) =>
+                `<option value="${escapeHtml(r.id)}">${escapeHtml(r.name)} (${escapeHtml(r.quantity)} available)</option>`
+            )
+            .join('')}`
+        : '<option value="">No available resources found</option>';
+    }
     if (!available.length) {
       body.innerHTML = '<tr><td colspan="5" class="empty">No available resources with stock.</td></tr>';
     } else {
@@ -694,6 +717,7 @@ async function loadRoutingAvailableResources() {
         .join('');
     }
   } catch (err) {
+    if (select) select.innerHTML = '<option value="">Failed to load resources</option>';
     if (body) body.innerHTML = `<tr><td colspan="5" class="empty">${escapeHtml(err.message)}</td></tr>`;
   }
 }
@@ -705,12 +729,12 @@ async function loadRoutingVolunteers() {
     const users = await api('/api/users');
     const volunteers = users.filter((u) => u.role === 'volunteer');
     select.innerHTML = volunteers.length
-      ? volunteers
+      ? `<option value="">Select a volunteer…</option>${volunteers
           .map(
             (u) =>
               `<option value="${escapeHtml(u.id)}">${escapeHtml(u.name)}</option>`
           )
-          .join('')
+          .join('')}`
       : '<option value="">No volunteers found</option>';
   } catch (err) {
     select.innerHTML = '<option value="">Failed to load</option>';

@@ -85,10 +85,25 @@ DELIMITER ;
 --  SAMPLE ROUTING LOGS
 -- =====================================================================
 
--- Logs for existing dispatches (ids 1 and 2 from schema_part2.sql)
+-- Logs for all 17 dispatches from schema_part2.sql
 INSERT INTO routing_logs (dispatch_id, action_note) VALUES
 (1, 'Dispatched Rice Sacks 25kg to Kurigram Flood Shelter'),
-(2, 'Dispatched Paracetamol Box x100 to Barguna Cyclone Response Zone');
+(2, 'Dispatched Paracetamol Box x100 to Barguna Cyclone Response Zone'),
+(3, 'Dispatched Lentil Bags 10kg to Bhola Island Clinic'),
+(4, 'Completed delivery of Water Purification Tablets to Gaibandha Community Center'),
+(5, 'Dispatched Oral Rehydration Salts to Patuakhali Cyclone Shelter'),
+(6, 'Completed delivery of Flattened Rice Packs to Shariatpur Field Clinic'),
+(7, 'Dispatched Water Jerrycans 20L to Kurigram North Shelter'),
+(8, 'Dispatched Trauma Bandage Rolls to Hatiya Island Relief Center'),
+(9, 'Completed delivery of Baby Food Packages to Brahmanbaria Relief Camp'),
+(10, 'Dispatched Water Filters Portable to Cox\'s Bazar Coastal Clinic'),
+(11, 'Dispatched Protective Gloves Box to Lakshmipur Water Station'),
+(12, 'Completed delivery of Dry Food Boxes to Netrakona Village Shelter'),
+(13, 'Dispatched Water Storage Drums 200L to Bagerhat Coastal Camp'),
+(14, 'Dispatched Mosquito Nets to Kurigram East Shelter'),
+(15, 'Dispatched Cooking Oil Cans 5L to Barguna Mobile Clinic'),
+(16, 'Completed delivery of Water Bottles 500ml x24 to Tungipara Community Shelter'),
+(17, 'Dispatched Antiseptic Solution 1L to Teknaf Health Post');
 
 -- System audit logs
 INSERT INTO routing_logs (dispatch_id, action_note) VALUES

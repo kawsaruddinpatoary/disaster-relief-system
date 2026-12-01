@@ -17,7 +17,6 @@
 - [Installation & Setup](#installation--setup)
 - [Demo Credentials](#demo-credentials)
 - [Roles & Permissions](#roles--permissions)
-- [ACID Transactions](#acid-transactions)
 - [Contributing](#contributing)
 - [License](#license)
 
@@ -122,7 +121,7 @@ Core tables and seed data:
 | `categories` | id, name, description |
 | `resources` | id, category_id (FK), name, quantity, status `available\|reserved\|dispatched`, location, created_at |
 
-**Seed data:** 3 users (admin@relief.org, volunteer@relief.org, donor@relief.org), 3 categories (Rice, Water, Medicine), 5 resources.
+**Seed data:** 15 users (one admin, seven volunteers, seven donors), 3 categories (Rice, Water, Medicine), 25 resources.
 
 ### Part 2 — `schema_part2.sql`
 Request and dispatch lifecycle:
@@ -132,7 +131,7 @@ Request and dispatch lifecycle:
 | `relief_requests` | id, requested_by_user_id (FK→users), category_id (FK→categories), location, status `pending\|approved\|dispatched\|fulfilled`, priority `low\|medium\|high`, created_at, quantity_needed |
 | `resource_dispatches` | id, request_id (FK), resource_id (FK), volunteer_id (FK→users), dispatch_date |
 
-**Seed data:** 4 relief requests, 2 dispatches.
+**Seed data:** 30 relief requests, 17 dispatches.
 
 ### Part 3A — `schema_part3_A.sql` (Member A)
 Donations and inventory automation:
@@ -143,7 +142,7 @@ Donations and inventory automation:
 | Trigger `after_donation_received` | Fires on `pledged → received`; merges into existing resource row or inserts a new available one |
 | View `low_stock_alerts` | Resources with `quantity < 20` |
 
-**Seed data:** 4 donations (2 pledged, 2 received via trigger).
+**Seed data:** 24 donations (12 pledged, 12 received via trigger).
 
 ### Part 3B — `schema_part3_B.sql` (Member B)
 Emergency routing engine:

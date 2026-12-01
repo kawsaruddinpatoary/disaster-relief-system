@@ -4,7 +4,7 @@
 --  Raw MySQL (no ORM) - MySQL 8.x/9.x compatible
 --  Run AFTER schema_part1.sql (needs users / categories / resources)
 --
---  NOTE: this file drops and recreates `donations`. The two sample
+--  NOTE: this file drops and recreates `donations`. The twelve sample
 --  donations that end up 'received' are flipped from 'pledged' via
 --  UPDATE, which is what fires after_donation_received and seeds the
 --  inventory. Re-running the file re-applies that trigger on top of
@@ -91,7 +91,7 @@ LEFT JOIN categories c ON c.id = r.category_id
 WHERE r.quantity < 20;
 
 -- =====================================================================
---  SAMPLE DATA : 4 donations (2 pledged, 2 received)
+--  SAMPLE DATA : 24 donations (12 pledged, 12 received)
 --  Inserted as 'pledged', then received via UPDATE so the trigger
 --  above actually moves the goods into inventory.
 -- =====================================================================
@@ -99,9 +99,29 @@ INSERT INTO donations (id, donor_id, category_id, item_name, quantity, status, d
 (1, 3, 1, 'Rice Sacks 25kg',           50, 'pledged', '2026-11-20 09:00:00'),
 (2, 6, 2, 'Collapsible Water Jerrycan', 40, 'pledged', '2026-11-21 11:30:00'),
 (3, 5, 3, 'Trauma Bandage Roll',       60, 'pledged', '2026-11-22 14:15:00'),
-(4, 3, 1, 'Baby Formula Tins',          25, 'pledged', '2026-11-23 16:45:00');
+(4, 3, 1, 'Baby Formula Tins',          25, 'pledged', '2026-11-23 16:45:00'),
+(5, 5, 1, 'Lentil Bags 10kg',           30, 'pledged', '2026-11-24 08:20:00'),
+(6, 6, 2, 'Water Purification Tablets', 50, 'pledged', '2026-11-24 09:35:00'),
+(7, 8, 3, 'Oral Rehydration Salts',     40, 'pledged', '2026-11-24 10:50:00'),
+(8, 10, 1, 'Flattened Rice Packs',      60, 'pledged', '2026-11-24 12:05:00'),
+(9, 12, 2, 'Water Jerrycans 20L',       25, 'pledged', '2026-11-24 13:20:00'),
+(10, 14, 3, 'Trauma Bandage Rolls',     35, 'pledged', '2026-11-24 14:35:00'),
+(11, 3, 1, 'Baby Food Packages',        20, 'pledged', '2026-11-24 15:50:00'),
+(12, 5, 2, 'Reusable Water Bottles 2L', 80, 'pledged', '2026-11-25 08:15:00'),
+(13, 6, 3, 'Protective Gloves Box',     25, 'pledged', '2026-11-25 09:30:00'),
+(14, 8, 1, 'Dry Food Boxes',            45, 'pledged', '2026-11-25 10:45:00'),
+(15, 10, 2, 'Emergency Water Filters',  18, 'pledged', '2026-11-25 12:00:00'),
+(16, 12, 3, 'Insect Repellent Bottles', 32, 'pledged', '2026-11-25 13:15:00'),
+(17, 14, 1, 'Cooking Oil Cans 5L',      24, 'pledged', '2026-11-25 14:30:00'),
+(18, 3, 2, 'Water Storage Containers',  40, 'pledged', '2026-11-25 15:45:00'),
+(19, 5, 3, 'Antiseptic Wipes Packs',    55, 'pledged', '2026-11-26 08:10:00'),
+(20, 6, 1, 'High Energy Biscuits',      65, 'pledged', '2026-11-26 09:25:00'),
+(21, 8, 2, 'Gravity Water Filters',     14, 'pledged', '2026-11-26 10:40:00'),
+(22, 10, 3, 'Infant Care Kits',         28, 'pledged', '2026-11-26 11:55:00'),
+(23, 12, 1, 'Fortified Cereal Packs',   36, 'pledged', '2026-11-26 13:10:00'),
+(24, 14, 2, 'Solar Water Disinfection Kits', 16, 'pledged', '2026-11-26 14:25:00');
 
--- Receive donations #1 and #2 -> fires after_donation_received
+-- Receive donations #1, #2, and #5 through #14 -> fires after_donation_received
 --   #1 merges into the existing 'Rice Sacks 25kg' row
 --   #2 creates a brand new 'Collapsible Water Jerrycan' row
-UPDATE donations SET status = 'received' WHERE id IN (1, 2);
+UPDATE donations SET status = 'received' WHERE id IN (1, 2, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14);
